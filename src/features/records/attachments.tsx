@@ -2,14 +2,27 @@ import { useEffect, useState } from "react";
 import { api, download, message, request } from "../../services/api";
 import type { Row } from "../../services/api";
 import { Notice } from "../../components/notice";
+import { usePagination } from "../../components/use-pagination";
+import { Pagination } from "../../components/pagination";
+import { ExcelExport, exportTable } from "../../components/excel-export";
+
+interface AttachmentMetadata {
+  id: string;
+  filename: string;
+  mime: string;
+  size: number;
+  sha256: string;
+  createdAt?: string;
+}
 
 export function Attachments({ row }: { row: Row }) {
-  const [items, setItems] = useState<{ id: string; filename: string }[]>([]);
+  const [items, setItems] = useState<AttachmentMetadata[]>([]);
   const [error, setError] = useState("");
   const [refresh, setRefresh] = useState(0);
+  const page = usePagination(items, row.id);
   useEffect(() => {
     let active = true;
-    api<{ id: string; filename: string }[]>(`/attachments?parentId=${row.id}`)
+    api<AttachmentMetadata[]>(`/attachments?parentId=${row.id}`)
       .then((v) => {
         if (active) setItems(v);
       })
@@ -47,7 +60,35 @@ export function Attachments({ row }: { row: Row }) {
           }
         }}
       />
-      {items.map((item) => (
+      <ExcelExport
+        name="Attachments"
+        total={items.length}
+        pageCount={page.items.length}
+        onExport={(all) =>
+          exportTable(
+            "attachments",
+            [
+              "ID",
+              "Parent record ID",
+              "Filename",
+              "Created at (UTC)",
+              "Type",
+              "Size (bytes)",
+              "SHA-256",
+            ],
+            (all ? items : page.items).map((item) => [
+              item.id,
+              row.id,
+              item.filename,
+              item.createdAt ?? "",
+              item.mime,
+              item.size,
+              item.sha256,
+            ]),
+          )
+        }
+      />
+      {page.items.map((item) => (
         <button
           key={item.id}
           className="quiet"
@@ -60,6 +101,7 @@ export function Attachments({ row }: { row: Row }) {
           {item.filename}
         </button>
       ))}
+      <Pagination {...page} label="Attachments" />
       <Notice error={error} />
     </section>
   );

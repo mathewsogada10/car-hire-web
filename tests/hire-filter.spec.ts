@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { test, expect } from "@playwright/test";
 import { login, navigate } from "./helpers";
+import { displayMoney } from "../src/utilities/money";
 
-test("Hires uses defined statuses, combines filters and preserves pickup ordering", async ({
+test("Hires uses defined statuses, combines filters and orders by creation rather than pickup", async ({
   page,
 }) => {
   await page.goto("/");
@@ -38,7 +39,7 @@ test("Hires uses defined statuses, combines filters and preserves pickup orderin
       model: "Axio",
       status: "Available",
     });
-    const day = 5 - index;
+    const day = [3, 5, 1, 4, 2][index];
     const start = `2026-01-0${day}T08:00:00Z`;
     const end = `2026-01-0${day + 1}T08:00:00Z`;
     await create("hires", {
@@ -66,8 +67,9 @@ test("Hires uses defined statuses, combines filters and preserves pickup orderin
   await page.getByLabel("Through", { exact: true }).fill("2026-01-05");
   const rows = page.locator("tbody tr");
   await expect(rows).toHaveCount(5);
-  const pickupTimes = await rows.locator("td:nth-child(3)").allTextContents();
-  expect(pickupTimes).toEqual([...pickupTimes].sort());
+  expect(await rows.locator("td:nth-child(2)").allTextContents()).toEqual(
+    [5, 4, 3, 2, 1].map((value) => displayMoney(value * 10000)),
+  );
   for (const value of statuses) {
     await status.selectOption(value);
     await expect(rows).toHaveCount(1);

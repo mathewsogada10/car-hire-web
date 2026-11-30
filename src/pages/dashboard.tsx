@@ -5,6 +5,9 @@ import { useReport } from "../features/reports/use-report";
 import { ReportVehicleFilter } from "../features/reports/report-vehicle-filter";
 import { label } from "../features/records/record-label";
 import { useMemo } from "react";
+import { Pagination } from "../components/pagination";
+import { usePagination } from "../components/use-pagination";
+import { ExcelExport, exportTable } from "../components/excel-export";
 
 export function Dashboard() {
   const {
@@ -24,6 +27,8 @@ export function Dashboard() {
     () => new Map(references.map((row) => [row.id, row])),
     [references],
   );
+  const balances = report?.balances ?? [];
+  const page = usePagination(balances, `${from}|${to}|${vehicleId}`);
   return (
     <>
       <p className="eyebrow">YOUR BUSINESS, CLEARLY</p>
@@ -117,6 +122,23 @@ export function Dashboard() {
                 Download CSV
               </button>
             </div>
+            <ExcelExport
+              name="Hire balances"
+              total={balances.length}
+              pageCount={page.items.length}
+              onExport={(all) =>
+                exportTable(
+                  "hire-balances",
+                  ["Hire", "Outstanding (KES)"],
+                  (all ? balances : page.items).map((b) => [
+                    context.has(b.hireId)
+                      ? label(context.get(b.hireId)!, context)
+                      : b.hireId,
+                    b.outstandingMinor / 100,
+                  ]),
+                )
+              }
+            />
             {report.balances.length ? (
               <div
                 className="table-wrap"
@@ -132,7 +154,7 @@ export function Dashboard() {
                     </tr>
                   </thead>
                   <tbody>
-                    {report.balances.map((b) => {
+                    {page.items.map((b) => {
                       const hire = context.get(b.hireId);
                       return (
                         <tr key={b.hireId}>
@@ -149,6 +171,7 @@ export function Dashboard() {
             ) : (
               <p>No hire balances in this period.</p>
             )}
+            <Pagination {...page} label="Hire balances" />
           </section>
         </>
       )}

@@ -1,6 +1,7 @@
 import { api } from "../../services/api";
 import type { ImportPreview } from "./types";
 import type { DataManagementState } from "./use-data-management";
+import { ObjectListing } from "../../components/object-listing";
 
 export function ImportPanel({ state }: { state: DataManagementState }) {
   const {
@@ -61,7 +62,19 @@ export function ImportPanel({ state }: { state: DataManagementState }) {
           </button>
         )}
       </div>
-      {importPreview && <pre>{JSON.stringify(importPreview, null, 2)}</pre>}
+      {importPreview && (
+        <>
+          <p>
+            Status: {importPreview.status} | New: {importPreview.inserted} |
+            Unchanged: {importPreview.unchanged}
+          </p>
+          <ObjectListing
+            key={importPreview.packageHash}
+            name="Import conflicts"
+            rows={importPreview.conflicted.map((id) => ({ id }))}
+          />
+        </>
+      )}
     </section>
   );
 }

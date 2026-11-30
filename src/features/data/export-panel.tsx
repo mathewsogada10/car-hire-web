@@ -1,8 +1,9 @@
 import { download } from "../../services/api";
 import type { DataManagementState } from "./use-data-management";
+import { ObjectListing } from "../../components/object-listing";
 
 export function ExportPanel({ state }: { state: DataManagementState }) {
-  const { busy, run, setStatus } = state;
+  const { busy, run, setStatus, batches } = state;
   return (
     <section className="panel">
       <h2>1. Verified export</h2>
@@ -26,6 +27,10 @@ export function ExportPanel({ state }: { state: DataManagementState }) {
       >
         Create & download export
       </button>
+      <ObjectListing
+        name="Export history"
+        rows={batches.map((batch) => ({ ...batch }))}
+      />
     </section>
   );
 }

@@ -1,0 +1,324 @@
+import { randomUUID } from "node:crypto";
+import { test, expect } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import type { Row } from "../src/services/api";
+
+async function listings(page: Page, count = 21) {
+  const state = {
+    rows: Array.from(
+      { length: count },
+      (_, i): Row => ({
+        id: randomUUID(),
+        kind: "customers",
+        revision: 1,
+        createdAt: `2026-01-${String(i + 1).padStart(2, "0")}T00:00:00Z`,
+        updatedAt: "2030-01-01T00:00:00Z",
+        deletedAt: null,
+        data: {
+          name: `Customer ${i + 1}`,
+          phone: "0012345",
+          notes: i < 11 ? "chosen" : "other",
+        },
+      }),
+    ).reverse(),
+    exports: [] as {
+      scope: string | null;
+      ids: string | null;
+      query: string | null;
+    }[],
+    tables: [] as { headers: string[]; rows: unknown[][] }[],
+  };
+  await page.route("**/api/v1/**", async (route) => {
+    const url = new URL(route.request().url());
+    const path = url.pathname.replace("/api/v1", "");
+    if (path === "/auth/me")
+      return route.fulfill({ json: { username: "owner" } });
+    if (path === "/auth/csrf")
+      return route.fulfill({
+        json: { token: "test", headerName: "X-CSRF-TOKEN" },
+      });
+    if (path === "/records/customers/export.xlsx") {
+      state.exports.push({
+        scope: url.searchParams.get("scope"),
+        ids: url.searchParams.get("ids"),
+        query: url.searchParams.get("q"),
+      });
+      return route.fulfill({
+        contentType:
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        body: "download-request-probe",
+      });
+    }
+    if (path === "/spreadsheets") {
+      state.tables.push(route.request().postDataJSON());
+      return route.fulfill({
+        contentType:
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        body: "download-request-probe",
+      });
+    }
+    if (path === "/changes") {
+      const change = route.request().postDataJSON();
+      const row = state.rows.find((row) => row.id === change.id)!;
+      state.rows = state.rows.filter((row) => row.id !== change.id);
+      return route.fulfill({
+        json: {
+          outcome: "Accepted",
+          record: { ...row, revision: 2, deletedAt: "2030-01-01T00:00:00Z" },
+        },
+      });
+    }
+    if (path.startsWith("/records/")) {
+      const current =
+        path === "/records/customers"
+          ? state.rows.filter(
+              (row) =>
+                !url.searchParams.get("q") ||
+                String(row.data.notes).includes(url.searchParams.get("q")!),
+            )
+          : [];
+      const index = Number(url.searchParams.get("page") ?? 0),
+        size = Number(url.searchParams.get("size") ?? 10);
+      return route.fulfill({
+        json: {
+          items: current.slice(index * size, (index + 1) * size),
+          references: [],
+          total: current.length,
+          amountTotalMinor: 0,
+          page: index,
+          size,
+        },
+      });
+    }
+    return route.fulfill({
+      status: 500,
+      json: { message: `Unexpected test request ${path}` },
+    });
+  });
+  return state;
+}
+
+test("record pages use 10 rows, export exact displayed IDs or all active matches, reset and clamp after deletion", async ({
+  page,
+}) => {
+  const state = await listings(page);
+  await page.goto("/?view=customers");
+  const rows = page.locator("tbody tr");
+  const nav = page.getByRole("navigation", { name: "Records pagination" });
+  await expect(rows).toHaveCount(10);
+  await expect(rows.first()).toContainText("Customer 21");
+  await expect(nav.getByRole("button", { name: "Previous" })).toHaveCount(0);
+  await nav.getByRole("button", { name: "Next" }).click();
+  await expect(rows).toHaveCount(10);
+  await expect(rows.first()).toContainText("Customer 11");
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export Excel", exact: true }).click();
+  expect((await download).suggestedFilename()).toBe("car-hire-customers.xlsx");
+  expect(state.exports[0]).toEqual({
+    scope: "page",
+    ids: state.rows
+      .slice(10, 20)
+      .map((row) => row.id)
+      .join(","),
+    query: "",
+  });
+  await nav.getByRole("button", { name: "Next" }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("Customer 1");
+  await expect(nav.getByRole("button", { name: "Next" })).toHaveCount(0);
+  await rows.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("button", { name: "Confirm delete" }).click();
+  await expect(rows).toHaveCount(10);
+  await expect(
+    nav.getByRole("button", { name: "Page 2", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+  await page
+    .getByRole("textbox", { name: "Search", exact: true })
+    .fill("chosen");
+  await expect(nav.getByRole("button", { name: "Previous" })).toHaveCount(0);
+  await expect(rows).toHaveCount(10);
+  await page.getByLabel("customers export scope").selectOption("all");
+  const allDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export Excel", exact: true }).click();
+  await allDownload;
+  expect(state.exports.at(-1)).toEqual({
+    scope: "all",
+    ids: null,
+    query: "chosen",
+  });
+});
+
+for (const count of [0, 1, 10, 11, 20]) {
+  test(`navigation boundaries for ${count} records`, async ({ page }) => {
+    await listings(page, count);
+    await page.goto("/?view=customers");
+    const nav = page.getByRole("navigation", { name: "Records pagination" });
+    await expect(nav).toContainText(`of ${count} records`);
+    await expect(nav.getByRole("button", { name: "Previous" })).toHaveCount(0);
+    await expect(nav.getByRole("button", { name: "Next" })).toHaveCount(
+      count > 10 ? 1 : 0,
+    );
+    if (count > 10) {
+      await nav.getByRole("button", { name: "Next" }).click();
+      await expect(page.locator("tbody tr")).toHaveCount(count - 10);
+      await expect(nav.getByRole("button", { name: "Next" })).toHaveCount(0);
+    }
+  });
+}
+
+test("monthly table uses newest months, exports current or full matching period, and preserves full chart", async ({
+  page,
+}) => {
+  const state = await listings(page);
+  await page.route("**/api/v1/reports/monthly?**", (route) =>
+    route.fulfill({
+      json: {
+        from: "2026-01-01",
+        to: "2026-12-31",
+        currency: "KES",
+        months: Array.from({ length: 12 }, (_, i) => ({
+          month: `2026-${String(i + 1).padStart(2, "0")}`,
+          paymentsReceivedMinor: 12345,
+          expensesPaidMinor: 234,
+          netProfitMinor: 12111,
+        })),
+      },
+    }),
+  );
+  await page.goto("/?view=financial");
+  const rows = page
+    .getByRole("region", { name: "Monthly financial amounts", exact: true })
+    .locator("tbody tr");
+  await expect(rows).toHaveCount(10);
+  await expect(rows.first()).toContainText("2026-12");
+  expect(
+    (
+      await page.getByTestId("trend-netProfitMinor").getAttribute("points")
+    )?.split(" "),
+  ).toHaveLength(12);
+  await page
+    .getByRole("navigation", { name: "Monthly amounts pagination" })
+    .getByRole("button", { name: "Next" })
+    .click();
+  await expect(rows).toHaveCount(2);
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export Excel", exact: true }).click();
+  await download;
+  expect(state.tables[0].rows).toEqual([
+    ["2026-02", 123.45, 2.34, 121.11],
+    ["2026-01", 123.45, 2.34, 121.11],
+  ]);
+  await page.getByLabel("Monthly amounts export scope").selectOption("all");
+  const allDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export Excel", exact: true }).click();
+  await allDownload;
+  expect(state.tables[1].rows).toHaveLength(12);
+  expect(state.tables[1].rows[0][0]).toBe("2026-12");
+});
+
+test("audit pages and history share pagination and both Excel scopes", async ({
+  page,
+}) => {
+  const state = await listings(page);
+  const entries = Array.from({ length: 21 }, (_, i) => ({
+    id: randomUUID(),
+    action: `Event ${21 - i}`,
+    created_at: `2026-01-${String(21 - i).padStart(2, "0")}T00:00:00Z`,
+  }));
+  let auditExports = 0;
+  await page.route("**/api/v1/audit**", (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith("export.xlsx")) {
+      auditExports++;
+      return route.fulfill({
+        contentType:
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        body: "download-request-probe",
+      });
+    }
+    const index = Number(url.searchParams.get("page") ?? 0);
+    return route.fulfill({
+      json: {
+        items: entries.slice(index * 10, (index + 1) * 10),
+        total: 21,
+        size: 10,
+        page: index,
+      },
+    });
+  });
+  await page.goto("/?view=audit");
+  const auditRows = page
+    .getByRole("region", { name: "Audit trail records", exact: true })
+    .locator("tbody tr");
+  await expect(auditRows).toHaveCount(10);
+  await expect(auditRows.first()).toContainText("Event 21");
+  await page
+    .getByRole("navigation", { name: "Audit trail pagination" })
+    .getByRole("button", { name: "Next" })
+    .click();
+  await expect(auditRows.first()).toContainText("Event 11");
+  const auditPage = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export Excel", exact: true }).click();
+  await auditPage;
+  expect(state.tables[0].rows).toHaveLength(10);
+  expect(state.tables[0].rows[0][0]).toBe(entries[10].id);
+  await page.getByLabel("Audit trail export scope").selectOption("all");
+  const auditAll = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export Excel", exact: true }).click();
+  await auditAll;
+  expect(auditExports).toBe(1);
+
+  const batches = entries.map((entry) => ({
+    id: entry.id,
+    created_at: entry.created_at,
+    state: "Locally Verified",
+  }));
+  await page.route("**/api/v1/exports", (route) =>
+    route.fulfill({ json: batches }),
+  );
+  await page.goto("/?view=data");
+  const history = page
+    .getByRole("region", { name: "Export history records", exact: true })
+    .locator("tbody tr");
+  await expect(history).toHaveCount(10);
+  await page
+    .getByRole("navigation", { name: "Export history pagination" })
+    .getByRole("button", { name: "Next" })
+    .click();
+  await expect(history.first()).toContainText(batches[10].id);
+  const panel = page.getByRole("region", {
+    name: "Export history",
+    exact: true,
+  });
+  const historyPage = page.waitForEvent("download");
+  await panel
+    .getByRole("button", { name: "Export Excel", exact: true })
+    .click();
+  await historyPage;
+  expect(state.tables[1].rows).toHaveLength(10);
+  await page.getByLabel("Export history export scope").selectOption("all");
+  const historyAll = page.waitForEvent("download");
+  await panel
+    .getByRole("button", { name: "Export Excel", exact: true })
+    .click();
+  await historyAll;
+  expect(state.tables[2].rows).toHaveLength(21);
+});
+
+test("numbered pagination remains usable at phone width without overflowing the page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await listings(page);
+  await page.goto("/?view=customers");
+  const nav = page.getByRole("navigation", { name: "Records pagination" });
+  await expect(
+    nav.getByRole("button", { name: "Page 1", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+    .toBeLessThanOrEqual(390);
+  await nav.getByRole("button", { name: "Page 3", exact: true }).click();
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await expect(nav.getByRole("button", { name: "Next" })).toHaveCount(0);
+});

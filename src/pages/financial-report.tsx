@@ -1,4 +1,8 @@
 import { useState } from "react";
+import { useMemo } from "react";
+import { Pagination } from "../components/pagination";
+import { usePagination } from "../components/use-pagination";
+import { ExcelExport, exportTable } from "../components/excel-export";
 import { Notice } from "../components/notice";
 import { displayMoney } from "../utilities/money";
 import { FinancialLineChart } from "../features/reports/financial-line-chart";
@@ -14,6 +18,8 @@ export function FinancialReport() {
   );
   const { from, setFrom, to, setTo, vehicleId, setVehicle, report, error } =
     useMonthlyReport();
+  const months = useMemo(() => [...(report?.months ?? [])].reverse(), [report]);
+  const page = usePagination(months, `${from}|${to}|${vehicleId}`);
   return (
     <>
       <h1>Financial report</h1>
@@ -61,6 +67,28 @@ export function FinancialReport() {
             />
           </section>
           <h2>Monthly amounts (KES)</h2>
+          <ExcelExport
+            name="Monthly amounts"
+            total={months.length}
+            pageCount={page.items.length}
+            onExport={(all) =>
+              exportTable(
+                "monthly-financials",
+                [
+                  "Month",
+                  "Payments received (KES)",
+                  "Paid expenses (KES)",
+                  "Net profit (KES)",
+                ],
+                (all ? months : page.items).map((month) => [
+                  month.month,
+                  month.paymentsReceivedMinor / 100,
+                  month.expensesPaidMinor / 100,
+                  month.netProfitMinor / 100,
+                ]),
+              )
+            }
+          />
           <div
             className="table-wrap"
             role="region"
@@ -77,7 +105,7 @@ export function FinancialReport() {
                 </tr>
               </thead>
               <tbody>
-                {report.months.map((month) => (
+                {page.items.map((month) => (
                   <tr key={month.month}>
                     <th scope="row">{month.month}</th>
                     {financialSeries.map((s) => (
@@ -88,6 +116,7 @@ export function FinancialReport() {
               </tbody>
             </table>
           </div>
+          <Pagination {...page} label="Monthly amounts" />
         </>
       )}
     </>

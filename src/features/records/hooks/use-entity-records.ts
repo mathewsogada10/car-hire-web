@@ -3,6 +3,7 @@ import { list, message, save } from "../../../services/api";
 import type { Row } from "../../../services/api";
 import { recordContext } from "../../../services/record-context";
 import { schemas } from "../schemas";
+import { PAGE_SIZE } from "../../../components/pagination";
 
 export function useEntityRecords(kind: string) {
   const initial = new URLSearchParams(location.search);
@@ -10,7 +11,12 @@ export function useEntityRecords(kind: string) {
   const [from, setFrom] = useState(initial.get("from") ?? "");
   const [to, setTo] = useState(initial.get("to") ?? "");
   const [status, setStatus] = useState(initial.get("status") ?? "");
-  const [page, setPage] = useState(0);
+  const requestedPage = Number(initial.get("page") ?? "0");
+  const [page, setPage] = useState(
+    Number.isSafeInteger(requestedPage) && requestedPage >= 0
+      ? requestedPage
+      : 0,
+  );
   const [rows, setRows] = useState<Row[]>([]);
   const [references, setReferences] = useState<Row[]>([]);
   const [amountTotalMinor, setAmountTotalMinor] = useState(0);
@@ -20,6 +26,17 @@ export function useEntityRecords(kind: string) {
   const [refresh, setRefresh] = useState(0);
   const [editing, setEditing] = useState<Row | "new" | null>(null);
   const [deleting, setDeleting] = useState<Row | null>(null);
+  const requestKey = JSON.stringify([
+    kind,
+    page,
+    query,
+    from,
+    to,
+    status,
+    refresh,
+  ]);
+  const [loadedKey, setLoadedKey] = useState("");
+  const current = requestKey === loadedKey;
   useEffect(() => {
     let active = true;
     const p = new URLSearchParams(location.search);
@@ -35,18 +52,24 @@ export function useEntityRecords(kind: string) {
     }
     history.replaceState(null, "", `?${p}`);
     setLoading(true);
+    setError("");
     const params = new URLSearchParams({
       q: query,
       from,
       to,
       status,
       page: String(page),
-      size: "25",
+      size: String(PAGE_SIZE),
     });
     const timer = setTimeout(() => {
       list(kind, params)
         .then(async (result) => {
           if (!active) return;
+          const lastPage = Math.max(0, Math.ceil(result.total / PAGE_SIZE) - 1);
+          if (page > lastPage) {
+            setPage(lastPage);
+            return;
+          }
           const references =
             kind === "expenses"
               ? await recordContext(
@@ -70,6 +93,7 @@ export function useEntityRecords(kind: string) {
             setReferences(references);
             setAmountTotalMinor(result.amountTotalMinor);
             setTotal(result.total);
+            setLoadedKey(requestKey);
             setError("");
             if (kind === "settings") setEditing(result.items[0] ?? "new");
           }
@@ -85,7 +109,7 @@ export function useEntityRecords(kind: string) {
       active = false;
       clearTimeout(timer);
     };
-  }, [kind, page, query, from, to, status, refresh]);
+  }, [kind, page, query, from, to, status, refresh, requestKey]);
 
   async function deleteRecord() {
     try {
@@ -115,12 +139,12 @@ export function useEntityRecords(kind: string) {
     setStatus,
     page,
     setPage,
-    rows,
-    references,
-    amountTotalMinor,
-    total,
+    rows: current ? rows : [],
+    references: current ? references : [],
+    amountTotalMinor: current ? amountTotalMinor : 0,
+    total: current ? total : 0,
     error,
-    loading,
+    loading: loading || (!current && !error),
     setRefresh,
     editing,
     setEditing,

@@ -20,6 +20,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/spreadsheets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["table"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/purge/preview": {
     parameters: {
       query?: never;
@@ -260,6 +276,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/records/{kind}/export.xlsx": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["records"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/data-health": {
     parameters: {
       query?: never;
@@ -324,6 +356,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/audit/export.xlsx": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["audit_1"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/attachments/{id}": {
     parameters: {
       query?: never;
@@ -378,6 +426,10 @@ export interface components {
       operations?: components["schemas"]["Change"][];
       installationId?: string;
     };
+    Table: {
+      headers?: string[];
+      rows?: unknown[][];
+    };
     Request: {
       /** Format: uuid */
       exportBatchId?: string;
@@ -423,9 +475,9 @@ export interface components {
       deletedAt?: string;
     };
     CsrfToken: {
-      headerName?: string;
       token?: string;
       parameterName?: string;
+      headerName?: string;
     };
   };
   responses: never;
@@ -458,6 +510,30 @@ export interface operations {
           "*/*": {
             [key: string]: unknown;
           };
+        };
+      };
+    };
+  };
+  table: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Table"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": string;
         };
       };
     };
@@ -898,6 +974,36 @@ export interface operations {
       };
     };
   };
+  records: {
+    parameters: {
+      query?: {
+        q?: string;
+        status?: string;
+        vehicleId?: string;
+        from?: string;
+        to?: string;
+        scope?: string;
+        ids?: string[];
+      };
+      header?: never;
+      path: {
+        kind: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": string;
+        };
+      };
+    };
+  };
   health: {
     parameters: {
       query?: never;
@@ -985,7 +1091,27 @@ export interface operations {
         content: {
           "*/*": {
             [key: string]: unknown;
-          }[];
+          };
+        };
+      };
+    };
+  };
+  audit_1: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": string;
         };
       };
     };

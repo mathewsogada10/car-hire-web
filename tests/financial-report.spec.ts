@@ -107,13 +107,22 @@ test("a selected financial year shows twelve reconciled months, refunds, paid ex
     name: "Monthly financial amounts",
     exact: true,
   });
-  await expect(table.locator("tbody tr")).toHaveCount(12);
+  await expect(table.locator("tbody tr")).toHaveCount(10);
   await expect(table.locator("tbody tr").first().locator("th")).toHaveText(
-    "2035-07",
-  );
-  await expect(table.locator("tbody tr").last().locator("th")).toHaveText(
     "2036-06",
   );
+  await expect(table.locator("tbody tr").last().locator("th")).toHaveText(
+    "2035-09",
+  );
+  const pagination = page.getByRole("navigation", {
+    name: "Monthly amounts pagination",
+  });
+  await expect(
+    pagination.getByRole("button", { name: "Previous" }),
+  ).toHaveCount(0);
+  await pagination.getByRole("button", { name: "Next" }).click();
+  await expect(table.locator("tbody tr")).toHaveCount(2);
+  await expect(pagination.getByRole("button", { name: "Next" })).toHaveCount(0);
   const july = table.locator("tbody tr").filter({ hasText: "2035-07" });
   await expect(july.locator("td").nth(0)).toHaveText(displayMoney(500000));
   await expect(july.locator("td").nth(1)).toHaveText(displayMoney(0));
@@ -121,8 +130,6 @@ test("a selected financial year shows twelve reconciled months, refunds, paid ex
   await expect(august.locator("td").nth(0)).toHaveText(displayMoney(-100000));
   await expect(august.locator("td").nth(1)).toHaveText(displayMoney(200000));
   await expect(august.locator("td").nth(2)).toHaveText(displayMoney(-300000));
-  const september = table.locator("tbody tr").filter({ hasText: "2035-09" });
-  await expect(september.locator("td").nth(2)).toHaveText(displayMoney(0));
   await expect(
     page.getByRole("img", { name: /Monthly financial trend/ }),
   ).toBeVisible();

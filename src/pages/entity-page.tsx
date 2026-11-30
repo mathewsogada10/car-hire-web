@@ -6,6 +6,9 @@ import { DeleteRecordDialog } from "../features/records/delete-record-dialog";
 import { useEntityRecords } from "../features/records/hooks/use-entity-records";
 import { schemas } from "../features/records/schemas";
 import { displayMoney } from "../utilities/money";
+import { download } from "../services/api";
+import { Pagination } from "../components/pagination";
+import { ExcelExport } from "../components/excel-export";
 
 export function EntityPage({ kind }: { kind: string }) {
   const records = useEntityRecords(kind);
@@ -52,9 +55,7 @@ export function EntityPage({ kind }: { kind: string }) {
         <div>
           <p className="eyebrow">OWNER WORKSPACE</p>
           <h1>{schemas[kind].title}</h1>
-          {kind === "hires" && (
-            <p>Ordered by planned pickup (earliest first)</p>
-          )}
+          <p>Newest records first (creation time)</p>
         </div>
         <button onClick={() => setEditing("new")}>
           + Add {kind === "hires" ? "hire" : "record"}
@@ -73,6 +74,26 @@ export function EntityPage({ kind }: { kind: string }) {
         setPage={setPage}
       />
       <Notice error={error} />
+      <ExcelExport
+        name={kind}
+        total={total}
+        pageCount={rows.length}
+        disabled={loading || !!error}
+        onExport={async (all) => {
+          const params = new URLSearchParams({
+            q: query,
+            status,
+            from,
+            to,
+            scope: all ? "all" : "page",
+          });
+          if (!all) params.set("ids", rows.map((row) => row.id).join(","));
+          await download(
+            `/records/${kind}/export.xlsx?${params}`,
+            `car-hire-${kind}.xlsx`,
+          );
+        }}
+      />
       {!loading &&
         !error &&
         ["hires", "payments", "expenses"].includes(kind) && (
@@ -99,28 +120,10 @@ export function EntityPage({ kind }: { kind: string }) {
           onDelete={setDeleting}
         />
       )}
-      <div className="pagination">
-        <span>
-          {total} records | Page {page + 1}
-        </span>
-        <button
-          className="quiet"
-          disabled={page === 0}
-          onClick={() => setPage((p) => p - 1)}
-        >
-          Previous
-        </button>
-        <button
-          className="quiet"
-          disabled={(page + 1) * 25 >= total}
-          onClick={() => setPage((p) => p + 1)}
-        >
-          Next
-        </button>
-        <button className="quiet" onClick={() => setRefresh((n) => n + 1)}>
-          Refresh
-        </button>
-      </div>
+      <Pagination page={page} total={total} onChange={setPage} busy={loading} />
+      <button className="quiet" onClick={() => setRefresh((n) => n + 1)}>
+        Refresh
+      </button>
       {deleting && (
         <DeleteRecordDialog
           row={deleting}
