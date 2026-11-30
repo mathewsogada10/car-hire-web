@@ -25,6 +25,7 @@ async function listings(page: Page, count = 21) {
       scope: string | null;
       ids: string | null;
       query: string | null;
+      timeZone: string | null;
     }[],
     tables: [] as { headers: string[]; rows: unknown[][] }[],
   };
@@ -42,6 +43,7 @@ async function listings(page: Page, count = 21) {
         scope: url.searchParams.get("scope"),
         ids: url.searchParams.get("ids"),
         query: url.searchParams.get("q"),
+        timeZone: url.searchParams.get("timeZone"),
       });
       return route.fulfill({
         contentType:
@@ -49,6 +51,7 @@ async function listings(page: Page, count = 21) {
         body: "download-request-probe",
       });
     }
+
     if (path === "/spreadsheets") {
       state.tables.push(route.request().postDataJSON());
       return route.fulfill({
@@ -98,11 +101,39 @@ async function listings(page: Page, count = 21) {
   return state;
 }
 
+test("export controls align in light and dark themes on desktop and phone", async ({
+  page,
+}) => {
+  await listings(page, 5);
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/?view=customers");
+      await expect(page.locator("tbody tr")).toHaveCount(5);
+      const select = await page
+        .getByLabel("customers export scope")
+        .boundingBox();
+      const button = await page
+        .getByRole("button", { name: "Export Excel", exact: true })
+        .boundingBox();
+      expect(select).not.toBeNull();
+      expect(button).not.toBeNull();
+      expect(Math.abs(select!.y - button!.y)).toBeLessThan(1);
+      expect(Math.abs(select!.height - button!.height)).toBeLessThan(1);
+      expect(button!.x + button!.width).toBeLessThanOrEqual(width);
+    }
+  }
+});
+
 test("record pages use 10 rows, export exact displayed IDs or all active matches, reset and clamp after deletion", async ({
   page,
 }) => {
   const state = await listings(page);
   await page.goto("/?view=customers");
+  const timeZone = await page.evaluate(
+    () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+  );
   const rows = page.locator("tbody tr");
   const nav = page.getByRole("navigation", { name: "Records pagination" });
   await expect(rows).toHaveCount(10);
@@ -121,6 +152,7 @@ test("record pages use 10 rows, export exact displayed IDs or all active matches
       .map((row) => row.id)
       .join(","),
     query: "",
+    timeZone,
   });
   await nav.getByRole("button", { name: "Next" }).click();
   await expect(rows).toHaveCount(1);
@@ -145,6 +177,7 @@ test("record pages use 10 rows, export exact displayed IDs or all active matches
     scope: "all",
     ids: null,
     query: "chosen",
+    timeZone,
   });
 });
 

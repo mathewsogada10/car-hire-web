@@ -420,6 +420,18 @@ tr:hover td {
 .excel-export label {
   display: grid;
   gap: 4px;
+  margin: 0;
+}
+.excel-export select,
+.excel-export > button {
+  min-height: 44px;
+  padding: 10px 12px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.excel-export > .notice {
+  flex-basis: 100%;
+  margin: 0;
 }
 .form-grid {
   display: grid;

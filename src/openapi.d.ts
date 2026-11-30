@@ -983,6 +983,7 @@ export interface operations {
         from?: string;
         to?: string;
         scope?: string;
+        timeZone?: string;
         ids?: string[];
       };
       header?: never;

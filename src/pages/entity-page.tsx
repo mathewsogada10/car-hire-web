@@ -86,6 +86,7 @@ export function EntityPage({ kind }: { kind: string }) {
             from,
             to,
             scope: all ? "all" : "page",
+            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           });
           if (!all) params.set("ids", rows.map((row) => row.id).join(","));
           await download(
