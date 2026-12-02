@@ -2,14 +2,15 @@ import { randomUUID } from "node:crypto";
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import type { Row } from "../src/services/api";
+import { displayMoney } from "../src/utilities/money";
 
-async function listings(page: Page, count = 21) {
+async function listings(page: Page, count = 21, kind = "customers") {
   const state = {
     rows: Array.from(
       { length: count },
       (_, i): Row => ({
         id: randomUUID(),
-        kind: "customers",
+        kind,
         revision: 1,
         createdAt: `2026-01-${String(i + 1).padStart(2, "0")}T00:00:00Z`,
         updatedAt: "2030-01-01T00:00:00Z",
@@ -18,6 +19,13 @@ async function listings(page: Page, count = 21) {
           name: `Customer ${i + 1}`,
           phone: "0012345",
           notes: i < 11 ? "chosen" : "other",
+          date: `2026-01-${String(i + 1).padStart(2, "0")}`,
+          status:
+            kind === "hires"
+              ? "Booked"
+              : kind === "payments"
+                ? "Received"
+                : "Paid",
         },
       }),
     ).reverse(),
@@ -38,7 +46,7 @@ async function listings(page: Page, count = 21) {
       return route.fulfill({
         json: { token: "test", headerName: "X-CSRF-TOKEN" },
       });
-    if (path === "/records/customers/export.xlsx") {
+    if (path === `/records/${kind}/export.xlsx`) {
       state.exports.push({
         scope: url.searchParams.get("scope"),
         ids: url.searchParams.get("ids"),
@@ -73,7 +81,7 @@ async function listings(page: Page, count = 21) {
     }
     if (path.startsWith("/records/")) {
       const current =
-        path === "/records/customers"
+        path === `/records/${kind}`
           ? state.rows.filter(
               (row) =>
                 !url.searchParams.get("q") ||
@@ -93,6 +101,7 @@ async function listings(page: Page, count = 21) {
         },
       });
     }
+
     return route.fulfill({
       status: 500,
       json: { message: `Unexpected test request ${path}` },
@@ -101,6 +110,108 @@ async function listings(page: Page, count = 21) {
   return state;
 }
 
+for (const kind of [
+  "hires",
+  "payments",
+  "expenses",
+  "maintenance",
+  "readings",
+  "damages",
+]) {
+  test(`${kind} filters collapse without losing criteria, page or export scope and clear together`, async ({
+    page,
+  }) => {
+    const state = await listings(page, 21, kind);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/?view=${kind}`);
+    const toggle = page.getByRole("button", {
+      name: "Filters",
+      exact: true,
+    });
+    const search = page.getByRole("textbox", {
+      name: "Search",
+      exact: true,
+    });
+    const section = page.getByRole("region", { name: "Record filters" });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(search).toBeHidden();
+    await expect(page.locator("tbody tr")).toHaveCount(10);
+    const collapsedHeight = (await section.boundingBox())!.height;
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect((await section.boundingBox())!.height).toBeGreaterThan(
+      collapsedHeight,
+    );
+    await search.fill("chosen");
+    await page.getByLabel("From", { exact: true }).fill("2026-01-01");
+    await page.getByLabel("Through", { exact: true }).fill("2026-01-21");
+    const status = page.getByRole("combobox", {
+      name: "Status",
+      exact: true,
+    });
+    const hasStatus = (await status.count()) > 0;
+    if (hasStatus) await status.selectOption({ index: 1 });
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(page.locator("tbody tr")).toHaveCount(1);
+    await toggle.click();
+    await expect(toggle).toContainText(`${hasStatus ? 4 : 3} active`);
+    await expect(section.locator(".filter-summary")).toContainText(
+      "Search: chosen",
+    );
+    await expect(section.locator(".filter-summary")).toContainText(
+      "Through: 2026-01-21",
+    );
+    await expect(search).toBeHidden();
+    await expect(page.locator("tbody tr")).toHaveCount(1);
+    const download = page.waitForEvent("download");
+    await page
+      .getByRole("button", { name: "Export Excel", exact: true })
+      .click();
+    await download;
+    expect(state.exports.at(-1)?.query).toBe("chosen");
+    expect(state.exports.at(-1)?.ids).toBe(
+      state.rows.filter((row) => row.data.notes === "chosen")[10].id,
+    );
+    await toggle.click();
+    await expect(search).toHaveValue("chosen");
+    await expect(page.getByLabel("From", { exact: true })).toHaveValue(
+      "2026-01-01",
+    );
+    await toggle.click();
+    await section.getByRole("button", { name: "Clear", exact: true }).click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(toggle).toContainText("0 active");
+    await expect(section).toContainText("All records");
+    await expect(page.locator("tbody tr")).toHaveCount(10);
+    await expect(
+      page.getByRole("button", { name: "Previous", exact: true }),
+    ).toHaveCount(0);
+    await toggle.click();
+    await expect(search).toHaveValue("");
+    await expect(page.getByLabel("From", { exact: true })).toHaveValue("");
+    await expect(page.getByLabel("Through", { exact: true })).toHaveValue("");
+    if (hasStatus) await expect(status).toHaveValue("");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(390);
+  });
+}
+
+for (const kind of ["customers", "vehicles"]) {
+  test(`${kind} keeps its one or two filters directly visible`, async ({
+    page,
+  }) => {
+    await listings(page, 5, kind);
+    await page.goto(`/?view=${kind}`);
+    await expect(
+      page.getByRole("textbox", { name: "Search", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Filters", exact: true }),
+    ).toHaveCount(0);
+  });
+}
 test("export controls align in light and dark themes on desktop and phone", async ({
   page,
 }) => {
@@ -198,6 +309,136 @@ for (const count of [0, 1, 10, 11, 20]) {
     }
   });
 }
+
+test("chart points expose exact signed amounts and overlapping zero figures on phone and desktop", async ({
+  page,
+}) => {
+  await listings(page);
+  let months = [
+    {
+      month: "2026-01",
+      paymentsReceivedMinor: 250099,
+      expensesPaidMinor: 300000,
+      netProfitMinor: -49901,
+    },
+    {
+      month: "2026-02",
+      paymentsReceivedMinor: 0,
+      expensesPaidMinor: 0,
+      netProfitMinor: 0,
+    },
+    {
+      month: "2026-03",
+      paymentsReceivedMinor: -125099,
+      expensesPaidMinor: 999,
+      netProfitMinor: -126098,
+    },
+  ];
+  await page.route("**/api/v1/reports/monthly?**", (route) =>
+    route.fulfill({
+      json: {
+        from: "2026-01-01",
+        to: "2026-03-31",
+        currency: "KES",
+        months,
+      },
+    }),
+  );
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/?view=financial");
+    const details = page.getByRole("region", {
+      name: "Selected month figures",
+      exact: true,
+    });
+    await expect(details).toHaveCount(0);
+    const point = page.locator(".trend-payments circle").first();
+    await expect(point).toBeVisible();
+    const bounds = (await point.boundingBox())!;
+    await page.mouse.click(
+      bounds.x + bounds.width / 2,
+      bounds.y + bounds.height / 2,
+    );
+    await expect(details).toContainText("2026-01 | Monthly totals (KES)");
+    await expect(details.locator("dd")).toHaveText([
+      displayMoney(250099),
+      displayMoney(300000),
+      displayMoney(-49901),
+    ]);
+    const zero = page.getByRole("button", {
+      name: "Show figures for 2026-02",
+      exact: true,
+    });
+    await zero.focus();
+    await page.keyboard.press("Enter");
+    await expect(zero).toHaveAttribute("aria-pressed", "true");
+    await expect(details.locator("dd")).toHaveText([
+      displayMoney(0),
+      displayMoney(0),
+      displayMoney(0),
+    ]);
+    await page.keyboard.press("ArrowRight");
+    await expect(details).toContainText("2026-03");
+    await expect(details.locator("dd")).toHaveText([
+      displayMoney(-125099),
+      displayMoney(999),
+      displayMoney(-126098),
+    ]);
+    await page
+      .getByRole("checkbox", { name: "Paid expenses", exact: true })
+      .uncheck();
+    await expect(details.locator("dt")).toHaveText([
+      "Payments received (net refunds)",
+      "Net profit (cash basis)",
+    ]);
+    await page
+      .getByRole("checkbox", {
+        name: "Payments received (net refunds)",
+        exact: true,
+      })
+      .uncheck();
+    await page
+      .getByRole("checkbox", { name: "Net profit (cash basis)", exact: true })
+      .uncheck();
+    await expect(details).toHaveCount(0);
+    await expect(
+      page.getByText("Select at least one line to display the chart."),
+    ).toBeVisible();
+  }
+  months = [
+    {
+      month: "2030-07",
+      paymentsReceivedMinor: 12345,
+      expensesPaidMinor: 234,
+      netProfitMinor: 12111,
+    },
+  ];
+  await page.reload();
+  const single = page.getByRole("button", {
+    name: "Show figures for 2030-07",
+    exact: true,
+  });
+  await single.focus();
+  await page.keyboard.press(" ");
+  const details = page.getByRole("region", {
+    name: "Selected month figures",
+    exact: true,
+  });
+  await expect(details.locator("dd")).toHaveText([
+    displayMoney(12345),
+    displayMoney(234),
+    displayMoney(12111),
+  ]);
+  await page
+    .getByRole("button", { name: "Close point details", exact: true })
+    .click();
+  await expect(details).toHaveCount(0);
+  await single.click();
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  await page.getByLabel("From", { exact: true }).fill("2026-02-01");
+  await expect(details).toHaveCount(0);
+  await expect(single).toBeVisible();
+});
 
 test("monthly table uses newest months, exports current or full matching period, and preserves full chart", async ({
   page,

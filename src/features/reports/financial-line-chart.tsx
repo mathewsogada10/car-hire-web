@@ -14,6 +14,10 @@ export function FinancialLineChart({
 }) {
   const container = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(640);
+  const [selection, setSelection] = useState<{
+    months: FinancialMonth[];
+    index: number;
+  }>();
   const id = useId();
   useEffect(() => {
     const element = container.current;
@@ -27,6 +31,9 @@ export function FinancialLineChart({
   const visibleSeries = financialSeries.filter((series) =>
     selectedSeries.includes(series.key),
   );
+  const selectedIndex = selection?.months === months ? selection.index : -1;
+  const selectedMonth = months[selectedIndex];
+  const selectMonth = (index: number) => setSelection({ months, index });
   const values = months.flatMap((month) =>
     visibleSeries.map((series) => month[series.key]),
   );
@@ -86,97 +93,189 @@ export function FinancialLineChart({
       {visibleSeries.length === 0 ? (
         <p role="status">Select at least one line to display the chart.</p>
       ) : (
-        <svg
-          role="img"
-          aria-labelledby={`${id}-title ${id}-description`}
-          viewBox={`0 0 ${width} 290`}
-        >
-          <title id={`${id}-title`}>Monthly financial trend</title>
-          <desc id={`${id}-description`}>
-            {visibleSeries.map((series) => series.label).join(", ")} by month.
-            Exact amounts are in the table below. Amounts in KES.
-          </desc>
-          <text x="0" y="12" className="chart-axis">
-            KES
-          </text>
-          {[0, 1, 2, 3, 4].map((tick) => {
-            const value = low + ((high - low) * tick) / 4;
-            return (
-              <g key={tick}>
-                <line
-                  x1={left}
-                  x2={right}
-                  y1={y(value)}
-                  y2={y(value)}
-                  className="chart-grid"
-                />
-                <text
-                  x={left - 8}
-                  y={y(value) + 4}
-                  textAnchor="end"
-                  className="chart-axis"
-                >
-                  {axis.format(value / 100)}
-                </text>
-              </g>
-            );
-          })}
-          <line
-            x1={left}
-            x2={right}
-            y1={y(0)}
-            y2={y(0)}
-            className="chart-zero"
-          />
-          {visibleSeries.map((series) => (
-            <g key={series.key} className={series.className}>
-              <polyline
-                data-testid={`trend-${series.key}`}
-                points={months
-                  .map((month, index) => `${x(index)},${y(month[series.key])}`)
-                  .join(" ")}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeDasharray={series.dash}
+        <>
+          <p className="chart-hint">
+            Tap a point or month to see exact figures.
+          </p>
+          <svg
+            role="group"
+            aria-labelledby={`${id}-title ${id}-description`}
+            viewBox={`0 0 ${width} 290`}
+          >
+            <title id={`${id}-title`}>Monthly financial trend</title>
+            <desc id={`${id}-description`}>
+              {visibleSeries.map((series) => series.label).join(", ")} by month.
+              Select a month to show exact figures, or use the table below.
+              Amounts in KES.
+            </desc>
+            <text x="0" y="12" className="chart-axis">
+              KES
+            </text>
+            {[0, 1, 2, 3, 4].map((tick) => {
+              const value = low + ((high - low) * tick) / 4;
+              return (
+                <g key={tick}>
+                  <line
+                    x1={left}
+                    x2={right}
+                    y1={y(value)}
+                    y2={y(value)}
+                    className="chart-grid"
+                  />
+                  <text
+                    x={left - 8}
+                    y={y(value) + 4}
+                    textAnchor="end"
+                    className="chart-axis"
+                  >
+                    {axis.format(value / 100)}
+                  </text>
+                </g>
+              );
+            })}
+            <line
+              x1={left}
+              x2={right}
+              y1={y(0)}
+              y2={y(0)}
+              className="chart-zero"
+            />
+            {selectedMonth && (
+              <line
+                x1={x(selectedIndex)}
+                x2={x(selectedIndex)}
+                y1={top}
+                y2={bottom}
+                className="chart-selection"
               />
-              {months.map((month, index) => (
-                <circle
+            )}
+            {visibleSeries.map((series) => (
+              <g key={series.key} className={series.className}>
+                <polyline
+                  data-testid={`trend-${series.key}`}
+                  points={months
+                    .map(
+                      (month, index) => `${x(index)},${y(month[series.key])}`,
+                    )
+                    .join(" ")}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeDasharray={series.dash}
+                />
+                {months.map((month, index) => (
+                  <circle
+                    key={month.month}
+                    cx={x(index)}
+                    cy={y(month[series.key])}
+                    r={index === selectedIndex ? 5 : 3}
+                    fill={
+                      index === selectedIndex
+                        ? "var(--surface)"
+                        : "currentColor"
+                    }
+                    stroke="currentColor"
+                    strokeWidth={index === selectedIndex ? 3 : 0}
+                  >
+                    <title>
+                      {month.month}: {series.label}{" "}
+                      {displayMoney(month[series.key])}
+                    </title>
+                  </circle>
+                ))}
+              </g>
+            ))}
+            {months.map(
+              (month, index) =>
+                labelIndices.has(index) && (
+                  <text
+                    key={month.month}
+                    x={x(index)}
+                    y="270"
+                    textAnchor={
+                      index === 0
+                        ? "start"
+                        : index === months.length - 1
+                          ? "end"
+                          : "middle"
+                    }
+                    className="chart-axis"
+                  >
+                    {month.month}
+                  </text>
+                ),
+            )}
+            {months.map((month, index) => {
+              const start =
+                index === 0 ? left - 12 : (x(index - 1) + x(index)) / 2;
+              const end =
+                index === months.length - 1
+                  ? right + 12
+                  : (x(index) + x(index + 1)) / 2;
+              return (
+                <rect
                   key={month.month}
-                  cx={x(index)}
-                  cy={y(month[series.key])}
-                  r="3"
-                  fill="currentColor"
-                >
-                  <title>
-                    {month.month}: {series.label}{" "}
-                    {displayMoney(month[series.key])}
-                  </title>
-                </circle>
-              ))}
-            </g>
-          ))}
-          {months.map(
-            (month, index) =>
-              labelIndices.has(index) && (
-                <text
-                  key={month.month}
-                  x={x(index)}
-                  y="270"
-                  textAnchor={
-                    index === 0
-                      ? "start"
-                      : index === months.length - 1
-                        ? "end"
-                        : "middle"
-                  }
-                  className="chart-axis"
-                >
-                  {month.month}
-                </text>
-              ),
+                  className="chart-month-target"
+                  role="button"
+                  tabIndex={index === Math.max(0, selectedIndex) ? 0 : -1}
+                  aria-label={`Show figures for ${month.month}`}
+                  aria-pressed={index === selectedIndex}
+                  x={start}
+                  y={top - 12}
+                  width={end - start}
+                  height={282 - top}
+                  onClick={() => selectMonth(index)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      selectMonth(index);
+                    }
+                    if (
+                      event.key === "ArrowLeft" ||
+                      event.key === "ArrowRight"
+                    ) {
+                      event.preventDefault();
+                      const next = Math.max(
+                        0,
+                        Math.min(
+                          months.length - 1,
+                          index + (event.key === "ArrowRight" ? 1 : -1),
+                        ),
+                      );
+                      selectMonth(next);
+                      const targets =
+                        event.currentTarget.parentElement?.querySelectorAll<SVGRectElement>(
+                          ".chart-month-target",
+                        );
+                      targets?.[next]?.focus();
+                    }
+                  }}
+                />
+              );
+            })}
+          </svg>
+          {selectedMonth && (
+            <section
+              className="chart-point-details"
+              aria-label="Selected month figures"
+            >
+              <div role="status">
+                <strong>{selectedMonth.month} | Monthly totals (KES)</strong>
+                <dl>
+                  {visibleSeries.map((series) => (
+                    <div key={series.key}>
+                      <dt>{series.label}</dt>
+                      <dd>{displayMoney(selectedMonth[series.key])}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+              <button className="quiet" onClick={() => setSelection(undefined)}>
+                Close point details
+              </button>
+            </section>
           )}
-        </svg>
+        </>
       )}
     </div>
   );

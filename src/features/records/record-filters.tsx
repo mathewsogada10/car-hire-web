@@ -1,5 +1,6 @@
 import type { useEntityRecords } from "./hooks/use-entity-records";
 import { schemas } from "./schemas";
+import { FilterSection } from "../../components/filter-section";
 
 type FilterProps = Pick<
   ReturnType<typeof useEntityRecords>,
@@ -27,7 +28,15 @@ export function RecordFilters({
 }: FilterProps) {
   const statuses =
     schemas[kind].fields.find((field) => field.key === "status")?.options ?? [];
-  return (
+  const dated = [
+    "hires",
+    "payments",
+    "expenses",
+    "maintenance",
+    "readings",
+    "damages",
+  ].includes(kind);
+  const fields = (
     <div className="filters">
       <label>
         Search
@@ -40,14 +49,7 @@ export function RecordFilters({
           placeholder="Search records"
         />
       </label>
-      {[
-        "hires",
-        "payments",
-        "expenses",
-        "maintenance",
-        "readings",
-        "damages",
-      ].includes(kind) && (
+      {dated && (
         <>
           <label>
             From
@@ -98,5 +100,26 @@ export function RecordFilters({
         </label>
       )}
     </div>
+  );
+  return dated ? (
+    <FilterSection
+      activeFilters={[
+        ...(query.trim() ? [`Search: ${query}`] : []),
+        ...(status ? [`Status: ${status}`] : []),
+        ...(from ? [`From: ${from}`] : []),
+        ...(to ? [`Through: ${to}`] : []),
+      ]}
+      onClear={() => {
+        setQuery("");
+        setStatus("");
+        setFrom("");
+        setTo("");
+        setPage(0);
+      }}
+    >
+      {fields}
+    </FilterSection>
+  ) : (
+    fields
   );
 }

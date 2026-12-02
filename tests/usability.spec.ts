@@ -78,6 +78,7 @@ test("registrations, day counts, paid dates and filtered totals stay coherent ac
     });
 
   await navigate(page, "Hires");
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
   const search = page.getByRole("textbox", { name: "Search", exact: true });
   const total = page.getByTestId("filtered-total");
   const status = page.getByRole("combobox", { name: "Status", exact: true });
@@ -99,6 +100,7 @@ test("registrations, day counts, paid dates and filtered totals stay coherent ac
   await expect(total).toContainText("0 matching records");
 
   await navigate(page, "Payments & deposits");
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
   await search.fill(reg);
   await expect(page.locator("tbody tr")).toHaveCount(3);
   await expect(total).toContainText("600.00");
@@ -120,6 +122,7 @@ test("registrations, day counts, paid dates and filtered totals stay coherent ac
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
 
   await navigate(page, "Expenses");
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
   await search.fill(reg);
   await expect(page.locator("tbody tr")).toHaveCount(3);
   await expect(total).toContainText("300.00");

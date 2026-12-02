@@ -13,6 +13,11 @@ import type { AppearanceState } from "../features/appearance/appearance";
 import { SettingsPage } from "../pages/settings";
 import { WorkspaceShell } from "./workspace-shell";
 import { FinancialReport } from "../pages/financial-report";
+import { useState } from "react";
+import {
+  ConfirmRecoveryEmail,
+  ResetPassword,
+} from "../features/auth/password-recovery";
 
 export function App({
   initialAppearance,
@@ -20,11 +25,19 @@ export function App({
   initialAppearance: AppearanceState;
 }) {
   const appearance = useAppearance(initialAppearance);
+  const [resetToken, setResetToken] = useState(() =>
+    new URLSearchParams(location.hash.slice(1)).get("reset-password"),
+  );
+  const [verificationToken] = useState(() =>
+    new URLSearchParams(location.hash.slice(1)).get("verify-recovery-email"),
+  );
   const {
     view,
     navigate,
     authenticated,
     setAuthenticated,
+    recoverySetupRequired,
+    setRecoverySetupRequired,
     opened,
     setOpened,
     checked,
@@ -37,7 +50,7 @@ export function App({
         Skip to content
       </a>
       <WorkspaceShell
-        authenticated={authenticated}
+        authenticated={authenticated && !resetToken && !verificationToken}
         view={view}
         onNavigate={navigate}
         onSignOut={async () => {
@@ -52,8 +65,27 @@ export function App({
       >
         <div className="content">
           <Notice error={error} />
-          {authenticated && <ReminderStatus settings={view === "settings"} />}
+          {authenticated &&
+            recoverySetupRequired &&
+            !resetToken &&
+            !verificationToken &&
+            view !== "settings" && (
+              <section className="panel" aria-label="Recovery setup">
+                <p>
+                  Finish setting up your owner profile: add and verify a
+                  recovery email before you forget your password.
+                </p>
+                <button className="quiet" onClick={() => navigate("settings")}>
+                  Set up recovery
+                </button>
+              </section>
+            )}
+          {authenticated && !resetToken && !verificationToken && (
+            <ReminderStatus settings={view === "settings"} />
+          )}
           {opened &&
+            !resetToken &&
+            !verificationToken &&
             (view === "dashboard" ? (
               <Dashboard />
             ) : view === "financial" ? (
@@ -73,13 +105,28 @@ export function App({
             ))}
         </div>
       </WorkspaceShell>
-      {checked && !authenticated && (
-        <Login
-          done={() => {
-            setAuthenticated(true);
-            setOpened(true);
+      {verificationToken ? (
+        <ConfirmRecoveryEmail token={verificationToken} />
+      ) : resetToken ? (
+        <ResetPassword
+          token={resetToken}
+          onDone={() => {
+            setResetToken(null);
+            setAuthenticated(false);
+            setOpened(false);
           }}
         />
+      ) : (
+        checked &&
+        !authenticated && (
+          <Login
+            done={(needsRecovery) => {
+              setRecoverySetupRequired(needsRecovery);
+              setAuthenticated(true);
+              setOpened(true);
+            }}
+          />
+        )
       )}
     </>
   );

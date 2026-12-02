@@ -105,6 +105,7 @@ test("one overview has a single registration selector across vehicle pages and d
     });
   });
   await page.reload();
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
   const selector = page.getByLabel("Search vehicle", {
     exact: true,
   });

@@ -174,6 +174,7 @@ for (const view of ["dashboard", "financial"]) {
   }) => {
     const requests = await mockReports(page);
     await page.goto(`/?view=${view}`);
+    await page.getByRole("button", { name: "Filters", exact: true }).click();
     const selector = page.getByLabel("Search vehicle", { exact: true });
     await expect(selector).toBeEnabled();
     const path = view === "dashboard" ? "/reports" : "/reports/monthly";
@@ -229,6 +230,24 @@ for (const view of ["dashboard", "financial"]) {
         id || null,
       );
     }
+    await selector.selectOption(vehicles[0].id);
+    const filterSection = page.getByRole("region", { name: "Record filters" });
+    const toggle = page.getByRole("button", { name: "Filters", exact: true });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(selector).toBeHidden();
+    await expect(filterSection).toContainText(
+      String(vehicles[0].data.registration),
+    );
+    await expect(toggle).toContainText("3 active");
+    await filterSection
+      .getByRole("button", { name: "Reset", exact: true })
+      .click();
+    for (const [cell, amount] of metrics)
+      await expect(cell).toHaveText(displayMoney(amount * 3));
+    await expect(toggle).toContainText("2 active");
+    await toggle.click();
+    await expect(selector).toHaveValue("");
     await expect(page.getByRole("alert")).toHaveCount(0);
   });
 }

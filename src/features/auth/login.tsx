@@ -1,9 +1,23 @@
 import { Notice } from "../../components/notice";
 import { useLogin } from "./use-login";
+import { useState } from "react";
+import { RequestPasswordReset } from "./password-recovery";
 
-export function Login({ done }: { done: () => void }) {
+export function Login({
+  done,
+}: {
+  done: (recoverySetupRequired: boolean) => void;
+}) {
   const { username, setUsername, password, setPassword, error, busy, submit } =
     useLogin(done);
+  const [recovering, setRecovering] = useState(false);
+  if (recovering)
+    return (
+      <RequestPasswordReset
+        username={username}
+        onBack={() => setRecovering(false)}
+      />
+    );
   return (
     <div className="overlay login">
       <form className="dialog" onSubmit={submit}>
@@ -34,6 +48,17 @@ export function Login({ done }: { done: () => void }) {
         <Notice error={error} />
         <button disabled={busy}>
           {busy ? "Signing in..." : "Sign in securely"}
+        </button>
+        <button
+          type="button"
+          className="quiet"
+          disabled={busy}
+          onClick={() => {
+            setPassword("");
+            setRecovering(true);
+          }}
+        >
+          Forgot password?
         </button>
       </form>
     </div>

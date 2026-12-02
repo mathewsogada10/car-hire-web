@@ -57,6 +57,7 @@ test("Hires uses defined statuses, combines filters and orders by creation rathe
     });
   }
   await navigate(page, "Hires");
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
   const status = page.getByRole("combobox", { name: "Status", exact: true });
   await expect(status.locator("option")).toHaveText([
     "All statuses",
@@ -86,6 +87,7 @@ test("Hires uses defined statuses, combines filters and orders by creation rathe
   await status.selectOption("");
   await expect(rows).toHaveCount(5);
   await page.goto(`/?view=hires&q=${marker}&status=not-a-status`);
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
   await expect(status).toHaveValue("not-a-status");
   await expect(status.locator("option:checked")).toContainText(
     "Unsupported status",

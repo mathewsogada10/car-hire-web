@@ -98,6 +98,7 @@ test("a selected financial year shows twelve reconciled months, refunds, paid ex
     date: "2035-07-09",
   });
   await navigate(page, "Financial report");
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
   await page.getByLabel("From", { exact: true }).fill("2035-07-01");
   await page.getByLabel("Through", { exact: true }).fill("2036-06-30");
   await page
@@ -131,7 +132,7 @@ test("a selected financial year shows twelve reconciled months, refunds, paid ex
   await expect(august.locator("td").nth(1)).toHaveText(displayMoney(200000));
   await expect(august.locator("td").nth(2)).toHaveText(displayMoney(-300000));
   await expect(
-    page.getByRole("img", { name: /Monthly financial trend/ }),
+    page.getByRole("group", { name: /Monthly financial trend/ }),
   ).toBeVisible();
   const lines = [
     ["paymentsReceivedMinor", "Payments received (net refunds)"],
@@ -170,7 +171,7 @@ test("a selected financial year shows twelve reconciled months, refunds, paid ex
   await paymentsCheckbox.focus();
   await page.keyboard.press("Space");
   await expect(
-    page.getByRole("img", { name: /Monthly financial trend/ }),
+    page.getByRole("group", { name: /Monthly financial trend/ }),
   ).toHaveCount(0);
   await page.keyboard.press("Space");
   await expect(paymentsCheckbox).toBeChecked();

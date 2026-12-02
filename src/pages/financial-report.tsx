@@ -6,7 +6,7 @@ import { ExcelExport, exportTable } from "../components/excel-export";
 import { Notice } from "../components/notice";
 import { displayMoney } from "../utilities/money";
 import { FinancialLineChart } from "../features/reports/financial-line-chart";
-import { ReportVehicleFilter } from "../features/reports/report-vehicle-filter";
+import { ReportFilters } from "../features/reports/report-vehicle-filter";
 import { useMonthlyReport } from "../features/reports/use-monthly-report";
 import { financialSeries } from "../features/reports/monthly-report";
 import type { FinancialSeriesKey } from "../features/reports/monthly-report";
@@ -34,25 +34,14 @@ export function FinancialReport() {
         partial months include only the selected dates. Expenses use paid date,
         falling back to business date when absent.
       </p>
-      <div className="filters">
-        <label>
-          From
-          <input
-            type="date"
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
-          />
-        </label>
-        <label>
-          Through
-          <input
-            type="date"
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-          />
-        </label>
-        <ReportVehicleFilter value={vehicleId} onChange={setVehicle} />
-      </div>
+      <ReportFilters
+        from={from}
+        to={to}
+        onFrom={setFrom}
+        onTo={setTo}
+        value={vehicleId}
+        onChange={setVehicle}
+      />
       <Notice error={error} />
       {!report && !error && (
         <p role="status">Loading monthly financial trend...</p>

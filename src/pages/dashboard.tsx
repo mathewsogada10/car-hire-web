@@ -2,7 +2,7 @@ import { download, message } from "../services/api";
 import { Notice } from "../components/notice";
 import { displayMoney } from "../utilities/money";
 import { useReport } from "../features/reports/use-report";
-import { ReportVehicleFilter } from "../features/reports/report-vehicle-filter";
+import { ReportFilters } from "../features/reports/report-vehicle-filter";
 import { label } from "../features/records/record-label";
 import { useMemo } from "react";
 import { Pagination } from "../components/pagination";
@@ -36,25 +36,14 @@ export function Dashboard() {
       <p className="muted">
         KES | Africa/Nairobi | Revenue and cash are deliberately separate.
       </p>
-      <div className="filters">
-        <label>
-          From
-          <input
-            type="date"
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
-          />
-        </label>
-        <label>
-          Through
-          <input
-            type="date"
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-          />
-        </label>
-        <ReportVehicleFilter value={vehicleId} onChange={setVehicle} />
-      </div>
+      <ReportFilters
+        from={from}
+        to={to}
+        onFrom={setFrom}
+        onTo={setTo}
+        value={vehicleId}
+        onChange={setVehicle}
+      />
       <Notice error={error} />
       {!report && !error && <p role="status">Loading overview...</p>}
       {report && (

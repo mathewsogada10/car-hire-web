@@ -79,6 +79,7 @@ test("creates vehicle and customer, completes hire and reconciles cash vs revenu
     page.getByRole("heading", { name: "Payments & deposits", exact: true }),
   ).toBeVisible();
   await navigate(page, "Overview");
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
   await page
     .getByLabel("Search vehicle", { exact: true })
     .selectOption({ label: registration });

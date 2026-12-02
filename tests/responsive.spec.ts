@@ -38,7 +38,7 @@ test("dashboard, financial chart, forms and tools fit phone, tablet and desktop 
         await expect(page.locator(".card").first()).toBeVisible();
       if (name === "Financial report")
         await expect(
-          page.getByRole("img", { name: /Monthly financial trend/ }),
+          page.getByRole("group", { name: /Monthly financial trend/ }),
         ).toBeVisible();
       expect(
         await page.evaluate(

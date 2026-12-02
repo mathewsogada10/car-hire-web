@@ -1,14 +1,8 @@
 {
   "openapi": "3.1.0",
-  "info": {
-    "title": "OpenAPI definition",
-    "version": "v0"
-  },
+  "info": { "title": "OpenAPI definition", "version": "v0" },
   "servers": [
-    {
-      "url": "http://127.0.0.1:8080",
-      "description": "Generated server url"
-    }
+    { "url": "http://localhost", "description": "Generated server url" }
   ],
   "paths": {
     "/api/v1/sync/push": {
@@ -18,9 +12,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Push"
-              }
+              "schema": { "$ref": "#/components/schemas/Push" }
             }
           },
           "required": true
@@ -30,10 +22,7 @@
             "description": "OK",
             "content": {
               "*/*": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": {}
-                }
+                "schema": { "type": "object", "additionalProperties": {} }
               }
             }
           }
@@ -47,9 +36,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Table"
-              }
+              "schema": { "$ref": "#/components/schemas/Table" }
             }
           },
           "required": true
@@ -58,12 +45,7 @@
           "200": {
             "description": "OK",
             "content": {
-              "*/*": {
-                "schema": {
-                  "type": "string",
-                  "format": "byte"
-                }
-              }
+              "*/*": { "schema": { "type": "string", "format": "byte" } }
             }
           }
         }
@@ -76,9 +58,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Request"
-              }
+              "schema": { "$ref": "#/components/schemas/Request" }
             }
           },
           "required": true
@@ -88,10 +68,7 @@
             "description": "OK",
             "content": {
               "*/*": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": {}
-                }
+                "schema": { "type": "object", "additionalProperties": {} }
               }
             }
           }
@@ -105,9 +82,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Confirmation"
-              }
+              "schema": { "$ref": "#/components/schemas/Confirmation" }
             }
           },
           "required": true
@@ -117,10 +92,7 @@
             "description": "OK",
             "content": {
               "*/*": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": {}
-                }
+                "schema": { "type": "object", "additionalProperties": {} }
               }
             }
           }
@@ -136,19 +108,13 @@
             "name": "commit",
             "in": "query",
             "required": false,
-            "schema": {
-              "type": "boolean",
-              "default": false
-            }
+            "schema": { "type": "boolean", "default": false }
           },
           {
             "name": "packageHash",
             "in": "query",
             "required": false,
-            "schema": {
-              "type": "string",
-              "default": ""
-            }
+            "schema": { "type": "string", "default": "" }
           }
         ],
         "requestBody": {
@@ -157,10 +123,7 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "file": {
-                    "type": "string",
-                    "format": "binary"
-                  }
+                  "file": { "type": "string", "format": "binary" }
                 },
                 "required": ["file"]
               }
@@ -172,10 +135,7 @@
             "description": "OK",
             "content": {
               "*/*": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": {}
-                }
+                "schema": { "type": "object", "additionalProperties": {} }
               }
             }
           }
@@ -193,10 +153,7 @@
               "*/*": {
                 "schema": {
                   "type": "array",
-                  "items": {
-                    "type": "object",
-                    "additionalProperties": {}
-                  }
+                  "items": { "type": "object", "additionalProperties": {} }
                 }
               }
             }
@@ -211,22 +168,14 @@
             "name": "includeAttachments",
             "in": "query",
             "required": false,
-            "schema": {
-              "type": "boolean",
-              "default": false
-            }
+            "schema": { "type": "boolean", "default": false }
           }
         ],
         "responses": {
           "200": {
             "description": "OK",
             "content": {
-              "*/*": {
-                "schema": {
-                  "type": "string",
-                  "format": "byte"
-                }
-              }
+              "*/*": { "schema": { "type": "string", "format": "byte" } }
             }
           }
         }
@@ -241,10 +190,7 @@
             "name": "id",
             "in": "path",
             "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
+            "schema": { "type": "string", "format": "uuid" }
           }
         ],
         "requestBody": {
@@ -252,19 +198,13 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "additionalProperties": {
-                  "type": "string"
-                }
+                "additionalProperties": { "type": "string" }
               }
             }
           },
           "required": true
         },
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
+        "responses": { "200": { "description": "OK" } }
       }
     },
     "/api/v1/changes": {
@@ -274,9 +214,31 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Change"
+              "schema": { "$ref": "#/components/schemas/Change" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": { "type": "object", "additionalProperties": {} }
               }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/recovery-email/confirm": {
+      "post": {
+        "tags": ["owner-profile-controller"],
+        "operationId": "confirm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/VerifyEmail" }
             }
           },
           "required": true
@@ -288,7 +250,7 @@
               "*/*": {
                 "schema": {
                   "type": "object",
-                  "additionalProperties": {}
+                  "additionalProperties": { "type": "string" }
                 }
               }
             }
@@ -305,17 +267,119 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "additionalProperties": {
-                  "type": "string"
-                }
+                "additionalProperties": { "type": "string" }
               }
+            }
+          },
+          "required": true
+        },
+        "responses": { "200": { "description": "OK" } }
+      }
+    },
+    "/api/v1/auth/profile/sender": {
+      "post": {
+        "tags": ["owner-profile-controller"],
+        "operationId": "sender",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateEmail" }
             }
           },
           "required": true
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": { "type": "string" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/profile/recovery-email": {
+      "post": {
+        "tags": ["owner-profile-controller"],
+        "operationId": "email",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateEmail" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": { "type": "string" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/password-reset/request": {
+      "post": {
+        "tags": ["password-recovery-controller"],
+        "operationId": "request",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/Request" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": { "type": "string" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/password-reset/confirm": {
+      "post": {
+        "tags": ["password-recovery-controller"],
+        "operationId": "confirm_1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/Confirm" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": { "type": "string" }
+                }
+              }
+            }
           }
         }
       }
@@ -329,10 +393,7 @@
             "name": "parentId",
             "in": "query",
             "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
+            "schema": { "type": "string", "format": "uuid" }
           }
         ],
         "responses": {
@@ -342,10 +403,7 @@
               "*/*": {
                 "schema": {
                   "type": "array",
-                  "items": {
-                    "type": "object",
-                    "additionalProperties": {}
-                  }
+                  "items": { "type": "object", "additionalProperties": {} }
                 }
               }
             }
@@ -360,19 +418,13 @@
             "name": "parentId",
             "in": "query",
             "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
+            "schema": { "type": "string", "format": "uuid" }
           },
           {
             "name": "id",
             "in": "query",
             "required": false,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
+            "schema": { "type": "string", "format": "uuid" }
           }
         ],
         "requestBody": {
@@ -381,10 +433,7 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "file": {
-                    "type": "string",
-                    "format": "binary"
-                  }
+                  "file": { "type": "string", "format": "binary" }
                 },
                 "required": ["file"]
               }
@@ -396,10 +445,7 @@
             "description": "OK",
             "content": {
               "*/*": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": {}
-                }
+                "schema": { "type": "object", "additionalProperties": {} }
               }
             }
           }
@@ -415,10 +461,7 @@
             "description": "OK",
             "content": {
               "*/*": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": {}
-                }
+                "schema": { "type": "object", "additionalProperties": {} }
               }
             }
           }
@@ -434,20 +477,13 @@
             "name": "cursor",
             "in": "query",
             "required": false,
-            "schema": {
-              "type": "string",
-              "default": ""
-            }
+            "schema": { "type": "string", "default": "" }
           },
           {
             "name": "limit",
             "in": "query",
             "required": false,
-            "schema": {
-              "type": "integer",
-              "format": "int32",
-              "default": 100
-            }
+            "schema": { "type": "integer", "format": "int32", "default": 100 }
           }
         ],
         "responses": {
@@ -455,10 +491,7 @@
             "description": "OK",
             "content": {
               "*/*": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": {}
-                }
+                "schema": { "type": "object", "additionalProperties": {} }
               }
             }
           }
@@ -474,28 +507,19 @@
             "name": "from",
             "in": "query",
             "required": true,
-            "schema": {
-              "type": "string",
-              "format": "date"
-            }
+            "schema": { "type": "string", "format": "date" }
           },
           {
             "name": "to",
             "in": "query",
             "required": true,
-            "schema": {
-              "type": "string",
-              "format": "date"
-            }
+            "schema": { "type": "string", "format": "date" }
           },
           {
             "name": "vehicleId",
             "in": "query",
             "required": false,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
+            "schema": { "type": "string", "format": "uuid" }
           }
         ],
         "responses": {
@@ -503,10 +527,7 @@
             "description": "OK",
             "content": {
               "*/*": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": {}
-                }
+                "schema": { "type": "object", "additionalProperties": {} }
               }
             }
           }
@@ -522,28 +543,19 @@
             "name": "from",
             "in": "query",
             "required": true,
-            "schema": {
-              "type": "string",
-              "format": "date"
-            }
+            "schema": { "type": "string", "format": "date" }
           },
           {
             "name": "to",
             "in": "query",
             "required": true,
-            "schema": {
-              "type": "string",
-              "format": "date"
-            }
+            "schema": { "type": "string", "format": "date" }
           },
           {
             "name": "vehicleId",
             "in": "query",
             "required": false,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
+            "schema": { "type": "string", "format": "uuid" }
           }
         ],
         "responses": {
@@ -569,40 +581,25 @@
             "name": "from",
             "in": "query",
             "required": true,
-            "schema": {
-              "type": "string",
-              "format": "date"
-            }
+            "schema": { "type": "string", "format": "date" }
           },
           {
             "name": "to",
             "in": "query",
             "required": true,
-            "schema": {
-              "type": "string",
-              "format": "date"
-            }
+            "schema": { "type": "string", "format": "date" }
           },
           {
             "name": "vehicleId",
             "in": "query",
             "required": false,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
+            "schema": { "type": "string", "format": "uuid" }
           }
         ],
         "responses": {
           "200": {
             "description": "OK",
-            "content": {
-              "text/csv": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "content": { "text/csv": { "schema": { "type": "string" } } }
           }
         }
       }
@@ -616,74 +613,49 @@
             "name": "kind",
             "in": "path",
             "required": true,
-            "schema": {
-              "type": "string"
-            }
+            "schema": { "type": "string" }
           },
           {
             "name": "page",
             "in": "query",
             "required": false,
-            "schema": {
-              "type": "integer",
-              "format": "int32",
-              "default": 0
-            }
+            "schema": { "type": "integer", "format": "int32", "default": 0 }
           },
           {
             "name": "size",
             "in": "query",
             "required": false,
-            "schema": {
-              "type": "integer",
-              "format": "int32",
-              "default": 10
-            }
+            "schema": { "type": "integer", "format": "int32", "default": 10 }
           },
           {
             "name": "q",
             "in": "query",
             "required": false,
-            "schema": {
-              "type": "string",
-              "default": ""
-            }
+            "schema": { "type": "string", "default": "" }
           },
           {
             "name": "status",
             "in": "query",
             "required": false,
-            "schema": {
-              "type": "string",
-              "default": ""
-            }
+            "schema": { "type": "string", "default": "" }
           },
           {
             "name": "vehicleId",
             "in": "query",
             "required": false,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
+            "schema": { "type": "string", "format": "uuid" }
           },
           {
             "name": "from",
             "in": "query",
             "required": false,
-            "schema": {
-              "type": "string",
-              "default": ""
-            }
+            "schema": { "type": "string", "default": "" }
           },
           {
             "name": "to",
             "in": "query",
             "required": false,
-            "schema": {
-              "type": "string",
-              "default": ""
-            }
+            "schema": { "type": "string", "default": "" }
           }
         ],
         "responses": {
@@ -691,10 +663,7 @@
             "description": "OK",
             "content": {
               "*/*": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": {}
-                }
+                "schema": { "type": "object", "additionalProperties": {} }
               }
             }
           }
@@ -710,29 +679,20 @@
             "name": "kind",
             "in": "path",
             "required": true,
-            "schema": {
-              "type": "string"
-            }
+            "schema": { "type": "string" }
           },
           {
             "name": "id",
             "in": "path",
             "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
+            "schema": { "type": "string", "format": "uuid" }
           }
         ],
         "responses": {
           "200": {
             "description": "OK",
             "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/Row"
-                }
-              }
+              "*/*": { "schema": { "$ref": "#/components/schemas/Row" } }
             }
           }
         }
@@ -747,72 +707,49 @@
             "name": "kind",
             "in": "path",
             "required": true,
-            "schema": {
-              "type": "string"
-            }
+            "schema": { "type": "string" }
           },
           {
             "name": "q",
             "in": "query",
             "required": false,
-            "schema": {
-              "type": "string",
-              "default": ""
-            }
+            "schema": { "type": "string", "default": "" }
           },
           {
             "name": "status",
             "in": "query",
             "required": false,
-            "schema": {
-              "type": "string",
-              "default": ""
-            }
+            "schema": { "type": "string", "default": "" }
           },
           {
             "name": "vehicleId",
             "in": "query",
             "required": false,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
+            "schema": { "type": "string", "format": "uuid" }
           },
           {
             "name": "from",
             "in": "query",
             "required": false,
-            "schema": {
-              "type": "string",
-              "default": ""
-            }
+            "schema": { "type": "string", "default": "" }
           },
           {
             "name": "to",
             "in": "query",
             "required": false,
-            "schema": {
-              "type": "string",
-              "default": ""
-            }
+            "schema": { "type": "string", "default": "" }
           },
           {
             "name": "scope",
             "in": "query",
             "required": false,
-            "schema": {
-              "type": "string",
-              "default": "all"
-            }
+            "schema": { "type": "string", "default": "all" }
           },
           {
             "name": "timeZone",
             "in": "query",
             "required": false,
-            "schema": {
-              "type": "string",
-              "default": "Africa/Nairobi"
-            }
+            "schema": { "type": "string", "default": "Africa/Nairobi" }
           },
           {
             "name": "ids",
@@ -820,10 +757,7 @@
             "required": false,
             "schema": {
               "type": "array",
-              "items": {
-                "type": "string",
-                "format": "uuid"
-              }
+              "items": { "type": "string", "format": "uuid" }
             }
           }
         ],
@@ -831,12 +765,7 @@
           "200": {
             "description": "OK",
             "content": {
-              "*/*": {
-                "schema": {
-                  "type": "string",
-                  "format": "byte"
-                }
-              }
+              "*/*": { "schema": { "type": "string", "format": "byte" } }
             }
           }
         }
@@ -851,11 +780,22 @@
             "description": "OK",
             "content": {
               "*/*": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": {}
-                }
+                "schema": { "type": "object", "additionalProperties": {} }
               }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/profile": {
+      "get": {
+        "tags": ["owner-profile-controller"],
+        "operationId": "profile",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": { "schema": { "$ref": "#/components/schemas/Profile" } }
             }
           }
         }
@@ -870,12 +810,7 @@
             "description": "OK",
             "content": {
               "*/*": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  }
-                }
+                "schema": { "type": "object", "additionalProperties": {} }
               }
             }
           }
@@ -891,9 +826,7 @@
             "name": "token",
             "in": "query",
             "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/CsrfToken"
-            }
+            "schema": { "$ref": "#/components/schemas/CsrfToken" }
           }
         ],
         "responses": {
@@ -903,9 +836,7 @@
               "*/*": {
                 "schema": {
                   "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  }
+                  "additionalProperties": { "type": "string" }
                 }
               }
             }
@@ -922,11 +853,7 @@
             "name": "page",
             "in": "query",
             "required": false,
-            "schema": {
-              "type": "integer",
-              "format": "int32",
-              "default": 0
-            }
+            "schema": { "type": "integer", "format": "int32", "default": 0 }
           }
         ],
         "responses": {
@@ -934,10 +861,7 @@
             "description": "OK",
             "content": {
               "*/*": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": {}
-                }
+                "schema": { "type": "object", "additionalProperties": {} }
               }
             }
           }
@@ -952,12 +876,7 @@
           "200": {
             "description": "OK",
             "content": {
-              "*/*": {
-                "schema": {
-                  "type": "string",
-                  "format": "byte"
-                }
-              }
+              "*/*": { "schema": { "type": "string", "format": "byte" } }
             }
           }
         }
@@ -972,22 +891,14 @@
             "name": "id",
             "in": "path",
             "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
+            "schema": { "type": "string", "format": "uuid" }
           }
         ],
         "responses": {
           "200": {
             "description": "OK",
             "content": {
-              "*/*": {
-                "schema": {
-                  "type": "string",
-                  "format": "byte"
-                }
-              }
+              "*/*": { "schema": { "type": "string", "format": "byte" } }
             }
           }
         }
@@ -1002,11 +913,7 @@
             "name": "after",
             "in": "query",
             "required": false,
-            "schema": {
-              "type": "integer",
-              "format": "int64",
-              "default": 0
-            }
+            "schema": { "type": "integer", "format": "int64", "default": 0 }
           }
         ],
         "responses": {
@@ -1014,10 +921,7 @@
             "description": "OK",
             "content": {
               "*/*": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": {}
-                }
+                "schema": { "type": "object", "additionalProperties": {} }
               }
             }
           }
@@ -1030,31 +934,13 @@
       "Change": {
         "type": "object",
         "properties": {
-          "operationId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "kind": {
-            "type": "string"
-          },
-          "baseRevision": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "data": {
-            "type": "object",
-            "additionalProperties": true
-          },
-          "deleted": {
-            "type": "boolean"
-          },
-          "reason": {
-            "type": "string"
-          }
+          "operationId": { "type": "string", "format": "uuid" },
+          "id": { "type": "string", "format": "uuid" },
+          "kind": { "type": "string" },
+          "baseRevision": { "type": "integer", "format": "int64" },
+          "data": { "type": "object", "additionalProperties": true },
+          "deleted": { "type": "boolean" },
+          "reason": { "type": "string" }
         },
         "required": [
           "baseRevision",
@@ -1070,146 +956,100 @@
         "properties": {
           "operations": {
             "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Change"
-            }
+            "items": { "$ref": "#/components/schemas/Change" }
           },
-          "installationId": {
-            "type": "string"
-          }
+          "installationId": { "type": "string" }
         }
       },
       "Table": {
         "type": "object",
         "properties": {
-          "headers": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "rows": {
-            "type": "array",
-            "items": {
-              "type": "array",
-              "items": {}
-            }
-          }
+          "headers": { "type": "array", "items": { "type": "string" } },
+          "rows": { "type": "array", "items": { "type": "array", "items": {} } }
         }
       },
       "Request": {
         "type": "object",
         "properties": {
-          "exportBatchId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "through": {
-            "type": "string",
-            "format": "date"
-          }
+          "exportBatchId": { "type": "string", "format": "uuid" },
+          "through": { "type": "string", "format": "date" }
         }
       },
       "Confirmation": {
         "type": "object",
         "properties": {
-          "scope": {
-            "$ref": "#/components/schemas/Request"
-          },
-          "previewHash": {
-            "type": "string"
-          },
-          "confirmation": {
-            "type": "string"
-          }
+          "scope": { "$ref": "#/components/schemas/Request" },
+          "previewHash": { "type": "string" },
+          "confirmation": { "type": "string" }
+        }
+      },
+      "VerifyEmail": {
+        "type": "object",
+        "properties": { "token": { "type": "string" } }
+      },
+      "UpdateEmail": {
+        "type": "object",
+        "properties": {
+          "email": { "type": "string" },
+          "password": { "type": "string" }
+        }
+      },
+      "Confirm": {
+        "type": "object",
+        "properties": {
+          "token": { "type": "string" },
+          "password": { "type": "string" }
         }
       },
       "FinancialMonth": {
         "type": "object",
         "properties": {
-          "month": {
-            "type": "string"
-          },
-          "paymentsReceivedMinor": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "expensesPaidMinor": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "netProfitMinor": {
-            "type": "integer",
-            "format": "int64"
-          }
+          "month": { "type": "string" },
+          "paymentsReceivedMinor": { "type": "integer", "format": "int64" },
+          "expensesPaidMinor": { "type": "integer", "format": "int64" },
+          "netProfitMinor": { "type": "integer", "format": "int64" }
         }
       },
       "MonthlyFinancialReport": {
         "type": "object",
         "properties": {
-          "from": {
-            "type": "string",
-            "format": "date"
-          },
-          "to": {
-            "type": "string",
-            "format": "date"
-          },
-          "currency": {
-            "type": "string"
-          },
+          "from": { "type": "string", "format": "date" },
+          "to": { "type": "string", "format": "date" },
+          "currency": { "type": "string" },
           "months": {
             "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FinancialMonth"
-            }
+            "items": { "$ref": "#/components/schemas/FinancialMonth" }
           }
         }
       },
       "Row": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "kind": {
-            "type": "string"
-          },
-          "revision": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "data": {
-            "type": "object",
-            "additionalProperties": true
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "deletedAt": {
-            "type": "string",
-            "format": "date-time"
-          }
+          "id": { "type": "string", "format": "uuid" },
+          "kind": { "type": "string" },
+          "revision": { "type": "integer", "format": "int64" },
+          "data": { "type": "object", "additionalProperties": true },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "deletedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Profile": {
+        "type": "object",
+        "properties": {
+          "username": { "type": "string" },
+          "recoveryEmail": { "type": "string" },
+          "pendingRecoveryEmail": { "type": "string" },
+          "senderEmail": { "type": "string" },
+          "emailDeliveryConfigured": { "type": "boolean" }
         }
       },
       "CsrfToken": {
         "type": "object",
         "properties": {
-          "token": {
-            "type": "string"
-          },
-          "parameterName": {
-            "type": "string"
-          },
-          "headerName": {
-            "type": "string"
-          }
+          "token": { "type": "string" },
+          "parameterName": { "type": "string" },
+          "headerName": { "type": "string" }
         }
       }
     }

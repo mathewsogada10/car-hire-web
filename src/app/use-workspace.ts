@@ -9,12 +9,14 @@ function currentView() {
 export function useWorkspace() {
   const [view, setView] = useState(currentView);
   const [authenticated, setAuthenticated] = useState(false);
+  const [recoverySetupRequired, setRecoverySetupRequired] = useState(false);
   const [opened, setOpened] = useState(false);
   const [checked, setChecked] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
-    api("/auth/me")
-      .then(() => {
+    api<{ recoverySetupRequired?: boolean }>("/auth/me")
+      .then((owner) => {
+        setRecoverySetupRequired(owner.recoverySetupRequired === true);
         setAuthenticated(true);
         setOpened(true);
       })
@@ -42,6 +44,8 @@ export function useWorkspace() {
     navigate,
     authenticated,
     setAuthenticated,
+    recoverySetupRequired,
+    setRecoverySetupRequired,
     opened,
     setOpened,
     checked,

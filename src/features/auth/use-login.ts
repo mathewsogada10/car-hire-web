@@ -1,8 +1,8 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { csrf, message, request } from "../../services/api";
+import { api, csrf, message, request } from "../../services/api";
 
-export function useLogin(done: () => void) {
+export function useLogin(done: (recoverySetupRequired: boolean) => void) {
   const [username, setUsername] = useState("owner");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -18,7 +18,8 @@ export function useLogin(done: () => void) {
       });
       setPassword("");
       await csrf();
-      done();
+      const owner = await api<{ recoverySetupRequired?: boolean }>("/auth/me");
+      done(owner.recoverySetupRequired === true);
     } catch (e) {
       setError(message(e));
     } finally {
